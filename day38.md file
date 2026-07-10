@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Typing Speed Studio</title>
+<style>
+  :root{
+    --bg-0:#080b12;
+    --bg-1:#0d1220;
+    --bg-2:#121a2b;
+    --panel:rgba(255,255,255,0.035);
+    --panel-border:rgba(255,255,255,0.08);
+    --ink-0:#eef1f7;
+    --ink-1:#aab3c5;
+    --ink-2:#6b7690;
+    --accent:#ff7a45;
+    --accent-2:#2dd4bf;
+    --accent-soft:rgba(255,122,69,0.14);
+    --accent2-soft:rgba(45,212,191,0.14);
+    --bad:#ff5470;
+    --bad-soft:rgba(255,84,112,0.16);
+    --good:#3ee089;
+    --radius:16px;
+    --radius-sm:10px;
+    --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, "Liberation Mono", monospace;
+    --disp: "Space Grotesk", "Sora", -apple-system, "Segoe UI", sans-serif;
+    --body: "Inter", -apple-system, "Segoe UI", sans-serif;
+    --shadow-lg: 0 20px 60px rgba(0,0,0,0.45);
+    --dur:180ms;
+  }
+  html[data-theme="light"]{
+    --bg-0:#f3f1ec;
+    --bg-1:#ffffff;
+    --bg-2:#eeece5;
+    --panel:rgba(20,20,25,0.03);
+    --panel-border:rgba(20,20,25,0.09);
+    --ink-0:#181a1f;
+    --ink-1:#4a4f5c;
+    --ink-2:#848b9b;
+    --accent-soft:rgba(255,122,69,0.12);
+    --accent2-soft:rgba(45,212,191,0.12);
+    --shadow-lg: 0 16px 40px rgba(30,25,15,0.10);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(1200px 700px at 12% -8%, rgba(255,122,69,0.10), transparent 60%),
+      radial-gradient(1000px 650px at 105% 8%, rgba(45,212,191,0.10), transparent 55%),
+      var(--bg-0);
+    color:var(--ink-0);
+    font-family:var(--body);
+    -webkit-font-smoothing:antialiased;
+    transition:background var(--dur) ease, color var(--dur) ease;
+  }
+  ::selection{ background:var(--accent-soft); }
+  button{ font-family:inherit; }
+  .app{
+    max-width:1180px;
+    margin:0 auto;
+    padding:28px 20px 60px;
+  }
+  /* ---------- header ---------- */
+  header.top{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:22px; gap:16px; flex-wrap:wrap;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand .mark{
+    width:38px; height:38px; border-radius:10px;
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--disp); font-weight:700; color:#0b0e14; font-size:16px;
+    box-shadow:0 6px 18px rgba(255,122,69,0.28);
+  }
+  .brand h1{
+    font-family:var(--disp); font-size:20px; margin:0; letter-spacing:-0.01em;
+    font-weight:700;
+  }
+  .brand .sub{ font-size:12px; color:var(--ink-2); margin-top:1px; }
+  .top-actions{ display:flex; align-items:center; gap:8px; }
+  .icon-btn{
+    width:38px; height:38px; border-radius:10px;
+    background:var(--panel); border:1px solid var(--panel-border);
+    color:var(--ink-1); cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition:all var(--dur) ease; position:relative;
+  }
+  .icon-btn:hover{ color:var(--ink-0); border-color:var(--accent); background:var(--accent-soft); }
+  .icon-btn.active{ color:var(--accent); border-color:var(--accent); background:var(--accent-soft); }
+  .icon-btn svg{ width:18px; height:18px; }
+
+  /* ---------- control panel ---------- */
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:var(--radius);
+    padding:16px 18px;
+    margin-bottom:18px;
+    backdrop-filter:blur(6px);
+  }
+  .row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .row + .row{ margin-top:12px; }
+  .seg{
+    display:inline-flex; background:var(--bg-2); border:1px solid var(--panel-border);
+    border-radius:999px; padding:3px; gap:2px; flex-wrap:wrap;
+  }
+  .seg button{
+    border:none; background:transparent; color:var(--ink-1);
+    padding:7px 14px; border-radius:999px; cursor:pointer; font-size:13px; font-weight:600;
+    transition:all var(--dur) ease; white-space:nowrap;
+  }
+  .seg button.active{ background:var(--accent); color:#1a0e08; }
+  .seg button:hover:not(.active){ color:var(--ink-0); }
+  select.dd{
+    background:var(--bg-2); color:var(--ink-0); border:1px solid var(--panel-border);
+    border-radius:10px; padding:8px 12px; font-size:13px; font-weight:600; cursor:pointer;
+    appearance:none; -webkit-appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%23aab3c5'/></svg>");
+    background-repeat:no-repeat; background-position:right 12px center; padding-right:28px;
+  }
+  .toggle-chip{
+    display:inline-flex; align-items:center; gap:7px;
+    background:var(--bg-2); border:1px solid var(--panel-border); border-radius:999px;
+    padding:7px 13px; font-size:12.5px; font-weight:600; color:var(--ink-1); cursor:pointer;
+    transition:all var(--dur) ease; user-select:none;
+  }
+  .toggle-chip.active{ color:var(--accent-2); border-color:var(--accent-2); background:var(--accent2-soft); }
+  .toggle-chip .dot{ width:7px; height:7px; border-radius:50%; background:var(--ink-2); }
+  .toggle-chip.active .dot{ background:var(--accent-2); box-shadow:0 0 8px var(--accent-2); }
+  .spacer{ flex:1; }
+  .btn{
+    border:none; border-radius:10px; padding:9px 16px; font-weight:700; font-size:13px;
+    cursor:pointer; transition:all var(--dur) ease; display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn-primary{ background:var(--accent); color:#1a0e08; }
+  .btn-primary:hover{ filter:brightness(1.08); transform:translateY(-1px); }
+  .btn-ghost{ background:var(--panel); color:var(--ink-1); border:1px solid var(--panel-border); }
+  .btn-ghost:hover{ color:var(--ink-0); border-color:var(--ink-2); }
+  textarea.custom-input{
+    width:100%; min-height:80px; background:var(--bg-2); border:1px solid var(--panel-border);
+    border-radius:10px; color:var(--ink-0); font-family:var(--mono); font-size:13px; padding:10px 12px;
+    resize:vertical;
+  }
+
+  /* ---------- stats strip ---------- */
+  .stats-strip{
+    display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin-bottom:16px;
+  }
+  .stat-card{
+    background:var(--panel); border:1px solid var(--panel-border); border-radius:12px;
+    padding:12px 14px; text-align:center;
+  }
+  .stat-card .val{ font-family:var(--disp); font-size:22px; font-weight:700; line-height:1.1; }
+  .stat-card .lbl{ font-size:10.5px; color:var(--ink-2); text-transform:uppercase; letter-spacing:.06em; margin-top:3px; }
+  .stat-card.accent .val{ color:var(--accent); }
+  .stat-card.accent2 .val{ color:var(--accent-2); }
+  .stat-card.bad .val{ color:var(--bad); }
+
+  .progress-track{
+    height:5px; border-radius:999px; background:var(--bg-2); overflow:hidden; margin-bottom:16px;
+  }
+  .progress-fill{
+    height:100%; width:0%; border-radius:999px;
+    background:linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition:width 120ms linear;
+  }
+
+  /* ---------- stage ---------- */
+  .stage{
+    background:var(--panel); border:1px solid var(--panel-border); border-radius:var(--radius);
+    padding:34px 36px; margin-bottom:18px; position:relative; min-height:190px;
+    box-shadow:var(--shadow-lg);
+  }
+  .stage.paused::after{
+    content:"Paused — press Space or Resume to continue";
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(8,11,18,0.72); border-radius:var(--radius); font-family:var(--disp);
+    font-size:15px; color:var(--ink-0); backdrop-filter:blur(3px);
+  }
+  html[data-theme="light"] .stage.paused::after{ background:rgba(243,241,236,0.82); }
+  #textDisplay{
+    font-family:var(--mono); line-height:1.9; letter-spacing:0.2px;
+    white-space:pre-wrap; word-wrap:break-word; user-select:none; outline:none;
+    filter:blur(0px); transition:filter var(--dur) ease;
+  }
+  #textDisplay span.char{ position:relative; border-radius:3px; }
+  #textDisplay span.correct{ color:var(--good); }
+  #textDisplay span.incorrect{ color:var(--bad); background:var(--bad-soft); text-decoration:underline; text-decoration-color:var(--bad); }
+  #textDisplay span.extra{ color:var(--bad); background:var(--bad-soft); text-decoration:line-through; }
+  #textDisplay span.pending{ color:var(--ink-2); }
+  #textDisplay span.cursor::before{
+    content:''; position:absolute; left:-1px; top:2px; bottom:2px; width:2px;
+    background:var(--accent); border-radius:2px; animation:blink 1s steps(1) infinite;
+    box-shadow:0 0 8px var(--accent);
+  }
+  @keyframes blink{ 50%{ opacity:0.15; } }
+  .stage.focus-mode #textDisplay .line-hidden{ display:none; }
+  .zen-badge, .focus-badge{
+    position:absolute; top:14px; right:18px; font-size:10.5px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--ink-2); background:var(--bg-2); padding:4px 10px;
+    border-radius:999px; border:1px solid var(--panel-border);
+  }
+
+  .hint-row{ display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink-2); margin-top:6px; padding:0 2px; }
+  .hint-row kbd{
+    background:var(--bg-2); border:1px solid var(--panel-border); border-radius:5px;
+    padding:1px 6px; font-family:var(--mono); font-size:10.5px; color:var(--ink-1);
+  }
+
+  /* ---------- dashboard ---------- */
+  .dash{ display:none; }
+  .dash.show{ display:block; animation:riseIn 380ms ease both; }
+  @keyframes riseIn{ from{ opacity:0; transform:translateY(14px);} to{opacity:1; transform:translateY(0);} }
+  .dash-hero{
+    background:linear-gradient(135deg, rgba(255,122,69,0.12), rgba(45,212,191,0.08));
+    border:1px solid var(--panel-border); border-radius:var(--radius); padding:28px 30px;
+    display:flex; align-items:center; gap:40px; margin-bottom:16px; flex-wrap:wrap;
+  }
+  .dash-hero .big{ font-family:var(--disp); font-size:64px; font-weight:700; line-height:1; color:var(--accent); }
+  .dash-hero .big-lbl{ font-size:12px; color:var(--ink-2); text-transform:uppercase; letter-spacing:.08em; margin-top:4px; }
+  .dash-hero .mini-stats{ display:flex; gap:28px; flex-wrap:wrap; }
+  .dash-hero .mini{ text-align:left; }
+  .dash-hero .mini .v{ font-family:var(--disp); font-size:24px; font-weight:700; }
+  .dash-hero .mini .l{ font-size:11px; color:var(--ink-2); text-transform:uppercase; letter-spacing:.06em; }
+
+  .dash-grid{ display:grid; grid-template-columns:1.3fr 1fr; gap:16px; margin-bottom:16px; }
+  .card{
+    background:var(--panel); border:1px solid var(--panel-border); border-radius:var(--radius);
+    padding:20px 22px;
+  }
+  .card h3{
+    font-family:var(--disp); font-size:14px; margin:0 0 14px; color:var(--ink-1);
+    text-transform:uppercase; letter-spacing:.06em; font-weight:700;
+  }
+  .card.span2{ grid-column:1 / -1; }
+  .graph-legend{ display:flex; gap:16px; margin-bottom:8px; font-size:11.5px; color:var(--ink-2); }
+  .graph-legend .lg{ display:flex; align-items:center; gap:5px; }
+  .graph-legend .sw{ width:9px; height:9px; border-radius:2px; }
+
+  .charbreak{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .charbreak .cb{ text-align:center; padding:10px 6px; border-radius:10px; background:var(--bg-2); }
+  .charbreak .cb .n{ font-family:var(--disp); font-size:20px; font-weight:700; }
+  .charbreak .cb .t{ font-size:10.5px; color:var(--ink-2); text-transform:uppercase; }
+
+  .heatmap{ display:flex; flex-wrap:wrap; gap:5px; }
+  .heatmap .key{
+    width:30px; height:30px; border-radius:6px; display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:11px; font-weight:700; color:var(--ink-1); background:var(--bg-2);
+    border:1px solid var(--panel-border); text-transform:uppercase;
+  }
+
+  .badges{ display:flex; gap:10px; flex-wrap:wrap; }
+  .badge{
+    display:flex; align-items:center; gap:8px; background:var(--bg-2); border:1px solid var(--panel-border);
+    padding:8px 12px; border-radius:999px; font-size:12px; font-weight:700; color:var(--ink-1);
+  }
+  .badge.earned{ color:var(--accent); border-color:var(--accent); background:var(--accent-soft); }
+  .badge .ic{ font-size:14px; }
+
+  .summary p{ font-size:13.5px; line-height:1.65; color:var(--ink-1); margin:0 0 10px; }
+  .summary b{ color:var(--ink-0); }
+  .tag-row{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .tag{
+    font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px;
+    background:var(--bad-soft); color:var(--bad);
+  }
+
+  /* ---------- history ---------- */
+  .history-card table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  .history-card th{ text-align:left; color:var(--ink-2); font-weight:600; padding:6px 8px; text-transform:uppercase; font-size:10.5px; letter-spacing:.05em; }
+  .history-card td{ padding:7px 8px; border-top:1px solid var(--panel-border); color:var(--ink-1); }
+  .history-card tr:hover td{ color:var(--ink-0); }
+  .pill{ padding:2px 8px; border-radius:999px; background:var(--bg-2); font-size:10.5px; text-transform:capitalize; }
+
+  .dash-actions{ display:flex; gap:10px; margin-top:4px; margin-bottom:26px; }
+
+  footer.app-footer{ text-align:center; color:var(--ink-2); font-size:11.5px; margin-top:30px; }
+
+  @media (max-width:820px){
+    .stats-strip{ grid-template-columns:repeat(3,1fr); }
+    .dash-grid{ grid-template-columns:1fr; }
+    .stage{ padding:22px 18px; }
+    .dash-hero{ gap:22px; padding:22px; }
+    .dash-hero .big{ font-size:46px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
+  }
+  .visually-hidden{
+    position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;
+  }
+  :focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <div class="mark">TS</div>
+      <div>
+        <h1>Typing Speed Studio</h1>
+        <div class="sub">Adaptive multi-category typing lab</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="fontDownBtn" title="Decrease font size" aria-label="Decrease font size">A-</button>
+      <button class="icon-btn" id="fontUpBtn" title="Increase font size" aria-label="Increase font size">A+</button>
+      <button class="icon-btn" id="soundBtn" title="Toggle sound" aria-label="Toggle sound">🔊</button>
+      <button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">🌙</button>
+      <button class="icon-btn" id="helpBtn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">?</button>
+    </div>
+  </header>
+
+  <section class="panel" id="controlPanel">
+    <div class="row">
+      <div class="seg" id="modeSeg" role="tablist" aria-label="Typing mode">
+        <button data-mode="time" class="active">Time</button>
+        <button data-mode="words">Words</button>
+        <button data-mode="quote">Quote</button>
+        <button data-mode="programming">Programming</button>
+        <button data-mode="custom">Custom</button>
+        <button data-mode="zen">Zen</button>
+      </div>
+      <div class="seg" id="subSeg"></div>
+      <div class="spacer"></div>
+      <select class="dd" id="categoryDD">
+        <option value="general">General English</option>
+        <option value="academic">Academic</option>
+        <option value="business">Business</option>
+        <option value="medical">Medical</option>
+        <option value="legal">Legal</option>
+        <option value="creative">Creative Writing</option>
+      </select>
+      <select class="dd" id="langDD" style="display:none;">
+        <option value="javascript">JavaScript</option>
+        <option value="python">Python</option>
+        <option value="java">Java</option>
+        <option value="cpp">C++</option>
+        <option value="html">HTML</option>
+        <option value="css">CSS</option>
+        <option value="sql">SQL</option>
+      </select>
+    </div>
+    <div class="row">
+      <button class="toggle-chip" id="adaptiveToggle"><span class="dot"></span>Adaptive difficulty</button>
+      <button class="toggle-chip" id="focusToggle"><span class="dot"></span>Focus mode</button>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost" id="pauseBtn">Pause</button>
+      <button class="btn btn-ghost" id="restartBtn">Restart</button>
+      <button class="btn btn-primary" id="startBtn">Start typing →</button>
+    </div>
+    <div class="row" id="customRow" style="display:none;">
+      <textarea class="custom-input" id="customText" placeholder="Paste or type your custom practice text here…"></textarea>
+    </div>
+  </section>
+
+  <div class="stats-strip" id="statsStrip">
+    <div class="stat-card accent"><div class="val" id="statWPM">0</div><div class="lbl">WPM</div></div>
+    <div class="stat-card"><div class="val" id="statRaw">0</div><div class="lbl">Raw WPM</div></div>
+    <div class="stat-card"><div class="val" id="statAcc">100%</div><div class="lbl">Accuracy</div></div>
+    <div class="stat-card"><div class="val" id="statTime">0s</div><div class="lbl">Elapsed</div></div>
+    <div class="stat-card bad"><div class="val" id="statMistakes">0</div><div class="lbl">Mistakes</div></div>
+    <div class="stat-card accent2"><div class="val" id="statStreak">0</div><div class="lbl">Streak</div></div>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <section class="stage" id="stage">
+    <div class="zen-badge" id="modeBadge" style="display:none;"></div>
+    <div id="textDisplay" tabindex="0" aria-label="Typing text"></div>
+    <input type="text" id="hiddenInput" class="visually-hidden" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-hidden="true">
+    <div class="hint-row">
+      <span>CPM: <b id="statCPM">0</b> · Remaining: <b id="statRemaining">–</b> · Completion: <b id="statCompletion">0%</b></span>
+      <span><kbd>Tab</kbd>+<kbd>Enter</kbd> restart · <kbd>Esc</kbd> pause</span>
+    </div>
+  </section>
+
+  <section class="dash" id="dash">
+    <div class="dash-hero">
+      <div>
+        <div class="big" id="dashWPM">0</div>
+        <div class="big-lbl">Words per minute</div>
+      </div>
+      <div class="mini-stats">
+        <div class="mini"><div class="v" id="dashRaw">0</div><div class="l">Raw WPM</div></div>
+        <div class="mini"><div class="v" id="dashAcc">0%</div><div class="l">Accuracy</div></div>
+        <div class="mini"><div class="v" id="dashConsistency">0%</div><div class="l">Consistency</div></div>
+        <div class="mini"><div class="v" id="dashCompletion">0%</div><div class="l">Completion</div></div>
+        <div class="mini"><div class="v" id="dashDuration">0s</div><div class="l">Duration</div></div>
+        <div class="mini"><div class="v" id="dashPercentile">–</div><div class="l">Percentile est.</div></div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="card">
+        <h3>WPM &amp; accuracy over time</h3>
+        <div class="graph-legend">
+          <span class="lg"><span class="sw" style="background:var(--accent)"></span>WPM</span>
+          <span class="lg"><span class="sw" style="background:var(--accent-2)"></span>Accuracy</span>
+        </div>
+        <svg id="wpmGraph" viewBox="0 0 600 200" width="100%" height="200" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="card">
+        <h3>Character breakdown</h3>
+        <div class="charbreak">
+          <div class="cb"><div class="n" id="cbCorrect" style="color:var(--good)">0</div><div class="t">Correct</div></div>
+          <div class="cb"><div class="n" id="cbIncorrect" style="color:var(--bad)">0</div><div class="t">Incorrect</div></div>
+          <div class="cb"><div class="n" id="cbExtra" style="color:var(--bad)">0</div><div class="t">Extra</div></div>
+          <div class="cb"><div class="n" id="cbMissed" style="color:var(--ink-2)">0</div><div class="t">Missed</div></div>
+        </div>
+        <h3 style="margin-top:18px;">Personal bests</h3>
+        <div class="charbreak" id="pbBlock">
+          <div class="cb"><div class="n" id="pbWPM">0</div><div class="t">Best WPM</div></div>
+          <div class="cb"><div class="n" id="pbAcc">0%</div><div class="t">Best Accuracy</div></div>
+          <div class="cb"><div class="n" id="pbStreak">0</div><div class="t">Best Streak</div></div>
+          <div class="cb"><div class="n" id="pbSessions">0</div><div class="t">Sessions</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Error heatmap — commonly mistyped keys</h3>
+        <div class="heatmap" id="heatmap"></div>
+      </div>
+      <div class="card">
+        <h3>Achievements</h3>
+        <div class="badges" id="badgesRow"></div>
+      </div>
+
+      <div class="card span2 summary">
+        <h3>Performance summary</h3>
+        <div id="summaryText"></div>
+      </div>
+
+      <div class="card span2 history-card">
+        <h3>Session history</h3>
+        <table>
+          <thead><tr><th>#</th><th>Mode</th><th>Category</th><th>WPM</th><th>Accuracy</th><th>Duration</th><th>Date</th></tr></thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="dash-actions">
+      <button class="btn btn-primary" id="tryAgainBtn">Try again →</button>
+      <button class="btn btn-ghost" id="newSessionBtn">New session</button>
+      <button class="btn btn-ghost" id="clearHistoryBtn">Clear history</button>
+    </div>
+  </section>
+
+  <footer class="app-footer">Typing Speed Studio · all data stored locally in your browser · no accounts, no servers</footer>
+</div>
+
+<script>
+/* ============================================================
+   CONTENT BANKS
+============================================================ */
+
+
+const WORD_BANKS = {
+  general: [
+    "the quick brown fox jumps over a lazy dog near the old wooden fence",
+    "she walked along the quiet street while the morning light spread across the rooftops",
+    "coffee brewed slowly in the kitchen as rain tapped gently against the window glass",
+    "he tightened the last bolt and stepped back to admire the finished wooden shelf",
+    "the market was full of fresh vegetables bright fruit and the smell of warm bread",
+    "children laughed and chased each other around the park while dogs barked in the distance",
+    "a gentle breeze moved through the tall grass carrying the scent of approaching rain",
+    "the old library smelled of dust and paper and every shelf held a different story",
+    "traffic slowed near the bridge as commuters waited for the signal to finally change",
+    "she opened her notebook and began sketching the outline of a small mountain village",
+    "the train pulled into the station exactly on time despite the heavy morning fog",
+    "he poured two cups of tea and placed them carefully on the wobbly wooden table",
+    "the garden bloomed with color every spring drawing bees and butterflies from miles around",
+    "night settled over the city and the streetlights flickered on one after another",
+    "the chef added a pinch of salt tasted the sauce and nodded with quiet satisfaction",
+    "waves crashed against the rocky shore as seagulls circled above the fishing boats",
+    "the teacher wrote the date on the board and waited for the class to settle",
+    "a soft melody drifted from the open window as someone practiced piano next door",
+    "the hikers reached the summit just as the sun broke through the scattered clouds",
+    "she folded the laundry while listening to an old radio station playing quiet jazz",
+    "the mechanic checked the engine twice before signing off on the final inspection",
+    "autumn leaves drifted across the sidewalk and gathered in small piles near the curb",
+    "the baker arrived before dawn to prepare the dough for the morning rush",
+    "a curious cat watched from the windowsill as birds gathered near the feeder",
+    "the students debated calmly each presenting evidence to support their own argument",
+    "clouds rolled in from the west promising rain before the end of the afternoon",
+    "he laced up his shoes and set off on his usual route through the quiet neighborhood",
+    "the museum displayed artifacts collected over centuries from every corner of the world",
+    "she typed quickly trying to finish the report before the meeting began",
+    "the farmer inspected the fields checking the soil before planting the next crop"
+  ],
+  academic: [
+    "the hypothesis was tested using a controlled experiment with randomized sample groups",
+    "researchers observed a statistically significant correlation between the two variables under review",
+    "the study concludes that further replication is necessary before generalizing these findings",
+    "peer review remains an essential mechanism for maintaining rigor within scholarly publishing",
+    "the literature review identified several gaps that warrant additional empirical investigation",
+    "quantitative analysis revealed patterns that qualitative interviews alone could not fully explain",
+    "the methodology section outlines the sampling strategy data collection and analytical framework",
+    "citations were formatted according to the conventions specified by the academic journal",
+    "the thesis argues that institutional structures shape individual behavior more than previously assumed",
+    "a longitudinal design allowed researchers to track changes in participant behavior over time",
+    "the abstract summarizes the research question methodology and principal conclusions of the paper",
+    "confounding variables were controlled through the use of a matched control group",
+    "the professor emphasized the importance of critical thinking when evaluating primary sources",
+    "interdisciplinary collaboration produced insights that neither discipline could achieve independently",
+    "the dataset was cleaned normalized and validated before any statistical testing began",
+    "scholars continue to debate the theoretical implications of this influential framework",
+    "the seminar focused on epistemology and the nature of scientific justification",
+    "empirical evidence supports the theory although some limitations remain unresolved",
+    "the dissertation committee requested revisions to strengthen the discussion section",
+    "meta analysis of prior studies suggested a moderate but consistent effect size"
+  ],
+  business: [
+    "please find attached the quarterly report for your review before the board meeting",
+    "our team is committed to delivering measurable results within the agreed timeline",
+    "following our discussion we would like to propose a revised pricing structure",
+    "the quarterly revenue exceeded projections driven primarily by strong overseas demand",
+    "we appreciate your continued partnership and look forward to expanding this collaboration",
+    "the stakeholders reviewed the proposal and requested additional clarification on the budget",
+    "our sales pipeline shows steady growth across all three regional territories",
+    "the merger is expected to close by the end of the fiscal year",
+    "kindly confirm your availability for a follow up call later this week",
+    "the marketing team launched a new campaign targeting small business owners",
+    "we have identified several opportunities to reduce operational costs this quarter",
+    "the client requested a detailed breakdown of deliverables before signing the contract",
+    "leadership announced a restructuring plan aimed at improving cross functional efficiency",
+    "please let us know if you need any further information before finalizing the agreement",
+    "the board approved the budget after a brief discussion regarding vendor contracts",
+    "our customer satisfaction scores improved significantly following the recent product update",
+    "the negotiation concluded with both parties agreeing to a phased implementation schedule",
+    "quarterly earnings will be announced during the scheduled investor call next Tuesday",
+    "we recommend scheduling a kickoff meeting to align expectations across departments",
+    "the proposal outlines a clear return on investment within the first eighteen months"
+  ],
+  medical: [
+    "the patient presented with elevated blood pressure and mild shortness of breath",
+    "a complete blood count was ordered to rule out any underlying infection",
+    "the physician recommended a follow up appointment in two weeks to monitor progress",
+    "symptoms included persistent fatigue joint pain and occasional low grade fever",
+    "the surgeon explained the procedure and reviewed the associated risks with the patient",
+    "the nurse recorded the patient's vital signs including pulse temperature and respiration",
+    "an magnetic resonance imaging scan confirmed a minor tear in the ligament",
+    "the diagnosis was confirmed after reviewing the laboratory results and imaging studies",
+    "the prescribed dosage should be taken twice daily with food to reduce irritation",
+    "the patient was advised to maintain a balanced diet and increase physical activity",
+    "a thorough physical examination revealed no signs of acute distress",
+    "the treatment plan includes physical therapy medication and regular follow up visits",
+    "the clinician noted mild inflammation around the incision site during the checkup",
+    "the vaccine schedule was reviewed to ensure the patient remained fully immunized",
+    "blood glucose levels were monitored closely throughout the recovery period",
+    "the radiologist identified a small nodule that will require further evaluation",
+    "the patient reported gradual improvement after starting the new medication regimen",
+    "vital signs remained stable throughout the overnight observation period",
+    "the therapist recommended a series of stretching exercises to improve mobility",
+    "the emergency team stabilized the patient before transferring them for further care"
+  ],
+  legal: [
+    "the plaintiff filed a motion requesting an extension of the discovery deadline",
+    "pursuant to the terms of the agreement either party may terminate with written notice",
+    "the defendant's counsel argued that the evidence should be excluded from trial",
+    "the court granted summary judgment in favor of the respondent on all counts",
+    "this contract shall be governed by the laws of the applicable jurisdiction",
+    "the parties agree to resolve any disputes through binding arbitration",
+    "the witness testified under oath regarding the events of the evening in question",
+    "the appellate court reversed the lower court's ruling and remanded the case",
+    "the settlement agreement includes a confidentiality clause binding both parties",
+    "the attorney submitted a brief outlining the relevant statutory provisions",
+    "the jury deliberated for several hours before reaching a unanimous verdict",
+    "the lease agreement specifies the obligations of both landlord and tenant",
+    "the prosecution presented forensic evidence linking the defendant to the scene",
+    "the notary public verified the identity of each signatory before witnessing the document",
+    "the defendant pleaded not guilty and requested a trial by jury",
+    "the corporation was found liable for damages resulting from the breach of contract",
+    "the injunction prevents the company from proceeding until the hearing concludes",
+    "the legal team reviewed the merger agreement for potential regulatory concerns",
+    "the statute of limitations bars any claim filed after the specified period",
+    "the client was advised of their rights prior to the interview"
+  ],
+  creative: [
+    "the old lighthouse stood alone against a sky the color of bruised plums",
+    "she carried her grandmother's silence the way others carried heirlooms of gold",
+    "the forest exhaled mist each morning as though it too needed to breathe",
+    "his laughter cracked the quiet room like the first stone thrown into still water",
+    "the letters had yellowed but her handwriting still curved like a river finding its way",
+    "somewhere beneath the floorboards the house kept its own private heartbeat",
+    "the city never slept but it dreamed in flickers of neon and distant sirens",
+    "grief moved through her slowly like weather no umbrella could ever stop",
+    "the violin's last note lingered in the hall long after the musician had gone",
+    "he remembered her laugh more clearly than he remembered her face",
+    "autumn arrived quietly this year as if apologizing for the coming cold",
+    "the sea kept its secrets folded beneath waves that never stopped moving",
+    "she wrote until the candle burned low and the words finally felt true",
+    "the garden had gone wild but something in its chaos felt like freedom",
+    "every scar on the old ship told a story the captain never spoke aloud",
+    "time did not heal so much as it rearranged the furniture of memory",
+    "the mountains watched the valley change season after season without judgment",
+    "his hands remembered the piano even after his mind had begun to forget",
+    "the storm passed but left behind a stillness heavier than any thunder",
+    "she planted the seed not knowing if she would live to see it bloom"
+  ]
+};
+
+const QUOTES = [
+  { text: "the only way to do great work is to love what you do", author: "Steve Jobs" },
+  { text: "in the middle of difficulty lies opportunity", author: "Albert Einstein" },
+  { text: "success is not final failure is not fatal it is the courage to continue that counts", author: "Winston Churchill" },
+  { text: "the future belongs to those who believe in the beauty of their dreams", author: "Eleanor Roosevelt" },
+  { text: "it does not matter how slowly you go as long as you do not stop", author: "Confucius" },
+  { text: "whether you think you can or you think you cannot you are right", author: "Henry Ford" },
+  { text: "the journey of a thousand miles begins with a single step", author: "Lao Tzu" },
+  { text: "simplicity is the ultimate sophistication", author: "Leonardo da Vinci" },
+  { text: "the mind is everything what you think you become", author: "Buddha" },
+  { text: "we become what we repeatedly do excellence then is not an act but a habit", author: "Will Durant" },
+  { text: "the only limit to our realization of tomorrow is our doubts of today", author: "Franklin D. Roosevelt" },
+  { text: "life is what happens when you are busy making other plans", author: "John Lennon" },
+  { text: "an unexamined life is not worth living", author: "Socrates" },
+  { text: "not everything that is faced can be changed but nothing can be changed until it is faced", author: "James Baldwin" },
+  { text: "the best way to predict the future is to create it", author: "Peter Drucker" },
+  { text: "what lies behind us and what lies before us are tiny matters compared to what lies within us", author: "Ralph Waldo Emerson" },
+  { text: "do not go where the path may lead go instead where there is no path and leave a trail", author: "Ralph Waldo Emerson" },
+  { text: "the man who moves a mountain begins by carrying away small stones", author: "Confucius" },
+  { text: "a room without books is like a body without a soul", author: "Cicero" },
+  { text: "you must be the change you wish to see in the world", author: "Mahatma Gandhi" }
+];
+
+const CODE_SNIPPETS = {
+  javascript: [
+"function debounce(fn, delay) {\n  let timer = null;\n  return function (...args) {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn.apply(this, args), delay);\n  };\n}",
+"class Queue {\n  constructor() {\n    this.items = [];\n  }\n  enqueue(item) {\n    this.items.push(item);\n  }\n  dequeue() {\n    return this.items.shift();\n  }\n}",
+"async function fetchUser(id) {\n  const response = await fetch(\"/api/users/\" + id);\n  if (!response.ok) {\n    throw new Error(\"Failed to load user\");\n  }\n  return response.json();\n}",
+"const sum = (arr) => arr.reduce((total, current) => total + current, 0);\nconst average = (arr) => sum(arr) / arr.length;"
+  ],
+  python: [
+"def binary_search(items, target):\n    low, high = 0, len(items) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if items[mid] == target:\n            return mid\n        elif items[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1",
+"class Stack:\n    def __init__(self):\n        self.items = []\n\n    def push(self, item):\n        self.items.append(item)\n\n    def pop(self):\n        return self.items.pop() if self.items else None",
+"def fibonacci(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a",
+"with open(\"data.txt\", \"r\") as file:\n    lines = [line.strip() for line in file.readlines()]\n    print(f\"Loaded {len(lines)} lines\")"
+  ],
+  java: [
+"public class Calculator {\n    public int add(int a, int b) {\n        return a + b;\n    }\n    public int subtract(int a, int b) {\n        return a - b;\n    }\n}",
+"public static int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+"List<String> names = new ArrayList<>();\nnames.add(\"Alice\");\nnames.add(\"Bob\");\nfor (String name : names) {\n    System.out.println(name);\n}"
+  ],
+  cpp: [
+"int factorial(int n) {\n    if (n <= 1) return 1;\n    return n * factorial(n - 1);\n}",
+"#include <vector>\n#include <iostream>\nint main() {\n    std::vector<int> nums = {1, 2, 3, 4, 5};\n    for (int n : nums) {\n        std::cout << n << std::endl;\n    }\n    return 0;\n}",
+"class Node {\npublic:\n    int value;\n    Node* next;\n    Node(int val) : value(val), next(nullptr) {}\n};"
+  ],
+  html: [
+"<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Sample Page</title>\n</head>\n<body>\n  <h1>Welcome</h1>\n  <p>This is a sample paragraph.</p>\n</body>\n</html>",
+"<nav class=\"navbar\">\n  <ul>\n    <li><a href=\"/home\">Home</a></li>\n    <li><a href=\"/about\">About</a></li>\n  </ul>\n</nav>"
+  ],
+  css: [
+".card {\n  display: flex;\n  flex-direction: column;\n  padding: 16px;\n  border-radius: 8px;\n  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);\n}",
+"@media (max-width: 768px) {\n  .container {\n    grid-template-columns: 1fr;\n    padding: 12px;\n  }\n}"
+  ],
+  sql: [
+"SELECT customers.name, orders.total\nFROM customers\nJOIN orders ON customers.id = orders.customer_id\nWHERE orders.total > 100\nORDER BY orders.total DESC;",
+"CREATE TABLE employees (\n    id INTEGER PRIMARY KEY,\n    name VARCHAR(100) NOT NULL,\n    department VARCHAR(50),\n    salary DECIMAL(10, 2)\n);",
+"UPDATE inventory\nSET quantity = quantity - 1\nWHERE product_id = 42 AND quantity > 0;"
+  ]
+};
+
+const ADVANCED_WORDS = ["juxtaposition","ephemeral","quintessential","meticulous","paradigm","ambiguous","reciprocity","superfluous","cognizant","ubiquitous","idiosyncratic","perfunctory","circumvent","pragmatic","substantiate","conflate","ostensibly","empirical","fluctuate","nuance"];
+const EASY_WORDS = ["cat","dog","run","sun","big","red","hat","box","cup","pen","top","sit","map","fan","key","jam","log","van","zip","fox"];
+
+/* ============================================================
+   STATE
+============================================================ */
+const state = {
+  mode: 'time',
+  timeValue: 30,
+  wordsValue: 25,
+  category: 'general',
+  language: 'javascript',
+  adaptive: false,
+  focus: false,
+  zenRunning: false,
+  text: '',
+  chars: [],        // {ch, status: 'pending'|'correct'|'incorrect'}
+  extra: [],        // extra typed chars beyond text length, per position
+  typedCount: 0,
+  cursor: 0,
+  running: false,
+  paused: false,
+  startTime: null,
+  pausedAt: null,
+  pausedTotal: 0,
+  mistakes: 0,
+  correctChars: 0,
+  incorrectChars: 0,
+  extraChars: 0,
+  missedChars: 0,
+  streak: 0,
+  bestStreakThisRun: 0,
+  history: [],       // {t, wpm, raw, acc}
+  keyErrors: {},     // key -> count
+  timerHandle: null,
+  duration: 0,       // computed elapsed seconds
+  finished: false
+};
+
+const SETTINGS_KEY = 'tss_settings_v1';
+const HISTORY_KEY = 'tss_history_v1';
+const BESTS_KEY = 'tss_bests_v1';
+
+let settings = { theme: 'dark', sound: false, fontSize: 22 };
+try {
+  const raw = localStorage.getItem(SETTINGS_KEY);
+  if (raw) settings = Object.assign(settings, JSON.parse(raw));
+} catch (e) {}
+
+function saveSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+}
+
+function getHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) { return []; }
+}
+function saveHistoryEntry(entry) {
+  const h = getHistory();
+  h.push(entry);
+  if (h.length > 200) h.shift();
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(h)); } catch (e) {}
+}
+function clearHistory() {
+  try { localStorage.removeItem(HISTORY_KEY); localStorage.removeItem(BESTS_KEY); } catch (e) {}
+}
+function getBests() {
+  try {
+    const raw = localStorage.getItem(BESTS_KEY);
+    return raw ? JSON.parse(raw) : { wpm: 0, acc: 0, streak: 0, sessions: 0 };
+  } catch (e) { return { wpm: 0, acc: 0, streak: 0, sessions: 0 }; }
+}
+function saveBests(b) {
+  try { localStorage.setItem(BESTS_KEY, JSON.stringify(b)); } catch (e) {}
+}
+
+/* ============================================================
+   AUDIO (tiny beeps via WebAudio, no external files)
+============================================================ */
+let audioCtx = null;
+function beep(freq, dur, vol) {
+  if (!settings.sound) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.frequency.value = freq;
+    osc.type = 'sine';
+    gain.gain.value = vol || 0.05;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (dur || 0.05));
+    osc.stop(audioCtx.currentTime + (dur || 0.05));
+  } catch (e) {}
+}
+
+/* ============================================================
+   TEXT GENERATION
+============================================================ */
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function skillLevel() {
+  // returns 'easy' | 'medium' | 'hard' based on rolling average WPM from history
+  const h = getHistory().slice(-8);
+  if (h.length < 2) return 'medium';
+  const avgWpm = h.reduce((s, e) => s + e.wpm, 0) / h.length;
+  const avgAcc = h.reduce((s, e) => s + e.accuracy, 0) / h.length;
+  if (avgWpm < 30 || avgAcc < 88) return 'easy';
+  if (avgWpm > 65 && avgAcc > 95) return 'hard';
+  return 'medium';
+}
+
+function injectAdaptiveWords(sentence) {
+  if (!state.adaptive) return sentence;
+  const level = skillLevel();
+  const words = sentence.split(' ');
+  if (level === 'hard') {
+    const pos = Math.floor(Math.random() * words.length);
+    words[pos] = ADVANCED_WORDS[Math.floor(Math.random() * ADVANCED_WORDS.length)];
+  } else if (level === 'easy') {
+    const pos = Math.floor(Math.random() * words.length);
+    words[pos] = EASY_WORDS[Math.floor(Math.random() * EASY_WORDS.length)];
+  }
+  return words.join(' ');
+}
+
+function buildProseText(category, approxWordTarget) {
+  const bank = WORD_BANKS[category] || WORD_BANKS.general;
+  const pool = shuffle(bank);
+  let words = [];
+  let i = 0;
+  while (words.length < approxWordTarget) {
+    const sentence = injectAdaptiveWords(pool[i % pool.length]);
+    words = words.concat(sentence.split(' '));
+    i++;
+  }
+  return words.slice(0, approxWordTarget).join(' ');
+}
+
+function buildProgrammingText(lang, approxWordTarget) {
+  const snippets = shuffle(CODE_SNIPPETS[lang] || CODE_SNIPPETS.javascript);
+  let text = '';
+  let wordCount = 0;
+  let i = 0;
+  while (wordCount < approxWordTarget) {
+    const snip = snippets[i % snippets.length];
+    text += (text ? '\n\n' : '') + snip;
+    wordCount = text.split(/\s+/).filter(Boolean).length;
+    i++;
+    if (i > 40) break;
+  }
+  return text;
+}
+
+function buildQuoteText() {
+  const q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+  return q.text + ' — ' + q.author;
+}
+
+function generateTargetText() {
+  const mode = state.mode;
+  if (mode === 'custom') {
+    const val = document.getElementById('customText').value.trim();
+    return val || 'Type something into the custom text box above, then press start to begin your practice session.';
+  }
+  if (mode === 'quote') {
+    return buildQuoteText();
+  }
+  if (mode === 'programming') {
+    return buildProgrammingText(state.language, 45);
+  }
+  if (mode === 'words') {
+    return buildProseText(state.category, state.wordsValue);
+  }
+  if (mode === 'time') {
+    // generate generously long text; more will be appended if user reaches end
+    const estWords = Math.max(60, state.timeValue * 4);
+    return buildProseText(state.category, estWords);
+  }
+  if (mode === 'zen') {
+    return buildProseText(state.category, 200);
+  }
+  return buildProseText('general', 40);
+}
+
+function extendTargetText() {
+  // called when user is close to the end of text in time/zen mode
+  if (state.mode === 'programming') {
+    state.text += '\n\n' + buildProgrammingText(state.language, 30);
+  } else if (state.mode === 'quote') {
+    state.text += '  ' + buildQuoteText();
+  } else {
+    state.text += ' ' + buildProseText(state.category, 40);
+  }
+  const rest = state.text.slice(state.chars.length).split('');
+  rest.forEach(ch => state.chars.push({ ch, status: 'pending' }));
+}
+
+/* ============================================================
+   DOM REFS
+============================================================ */
+const el = {
+  textDisplay: document.getElementById('textDisplay'),
+  hiddenInput: document.getElementById('hiddenInput'),
+  stage: document.getElementById('stage'),
+  modeBadge: document.getElementById('modeBadge'),
+  progressFill: document.getElementById('progressFill'),
+  statWPM: document.getElementById('statWPM'),
+  statRaw: document.getElementById('statRaw'),
+  statAcc: document.getElementById('statAcc'),
+  statTime: document.getElementById('statTime'),
+  statMistakes: document.getElementById('statMistakes'),
+  statStreak: document.getElementById('statStreak'),
+  statCPM: document.getElementById('statCPM'),
+  statRemaining: document.getElementById('statRemaining'),
+  statCompletion: document.getElementById('statCompletion'),
+  startBtn: document.getElementById('startBtn'),
+  pauseBtn: document.getElementById('pauseBtn'),
+  restartBtn: document.getElementById('restartBtn'),
+  modeSeg: document.getElementById('modeSeg'),
+  subSeg: document.getElementById('subSeg'),
+  categoryDD: document.getElementById('categoryDD'),
+  langDD: document.getElementById('langDD'),
+  adaptiveToggle: document.getElementById('adaptiveToggle'),
+  focusToggle: document.getElementById('focusToggle'),
+  customRow: document.getElementById('customRow'),
+  customText: document.getElementById('customText'),
+  dash: document.getElementById('dash'),
+  controlPanel: document.getElementById('controlPanel'),
+  statsStrip: document.getElementById('statsStrip')
+};
+
+/* ============================================================
+   RENDERING
+============================================================ */
+function renderChars() {
+  const frag = document.createDocumentFragment();
+  const wrapper = document.createElement('span');
+  state.chars.forEach((c, idx) => {
+    const span = document.createElement('span');
+    span.className = 'char ' + c.status + (idx === state.cursor ? ' cursor' : '');
+    span.textContent = c.ch === '\n' ? '\n' : c.ch;
+    wrapper.appendChild(span);
+  });
+  frag.appendChild(wrapper);
+  el.textDisplay.innerHTML = '';
+  el.textDisplay.appendChild(frag);
+  applyFocusMode();
+}
+
+function applyFocusMode() {
+  if (!state.focus) return;
+  // find the line containing the cursor; show only that line's characters
+  const text = state.text;
+  const lines = text.split('\n');
+  let idx = 0;
+  let cursorLine = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const len = lines[i].length + 1;
+    if (state.cursor < idx + len) { cursorLine = i; break; }
+    idx += len;
+  }
+  const spans = el.textDisplay.querySelectorAll('span.char');
+  let pos = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const len = lines[i].length;
+    const visible = (i === cursorLine);
+    for (let k = 0; k <= len; k++) {
+      if (spans[pos]) spans[pos].classList.toggle('line-hidden', !visible);
+      pos++;
+    }
+  }
+}
+
+function updateModeBadge() {
+  const labels = { time: 'Time Mode', words: 'Word Count Mode', quote: 'Quote Mode', programming: 'Programming Mode', custom: 'Custom Text Mode', zen: 'Zen Mode' };
+  let text = labels[state.mode] || '';
+  if (state.focus) text += ' · Focus';
+  if (state.adaptive) text += ' · Adaptive';
+  el.modeBadge.textContent = text;
+  el.modeBadge.style.display = text ? 'block' : 'none';
+}
+
+/* ============================================================
+   SESSION LIFECYCLE
+============================================================ */
+function resetStatsDisplay() {
+  el.statWPM.textContent = '0';
+  el.statRaw.textContent = '0';
+  el.statAcc.textContent = '100%';
+  el.statTime.textContent = '0s';
+  el.statMistakes.textContent = '0';
+  el.statStreak.textContent = '0';
+  el.statCPM.textContent = '0';
+  el.statCompletion.textContent = '0%';
+  el.progressFill.style.width = '0%';
+}
+
+function buildSession() {
+  state.text = generateTargetText();
+  state.chars = state.text.split('').map(ch => ({ ch, status: 'pending' }));
+  state.cursor = 0;
+  state.running = false;
+  state.paused = false;
+  state.finished = false;
+  state.startTime = null;
+  state.pausedTotal = 0;
+  state.mistakes = 0;
+  state.correctChars = 0;
+  state.incorrectChars = 0;
+  state.extraChars = 0;
+  state.missedChars = 0;
+  state.streak = 0;
+  state.bestStreakThisRun = 0;
+  state.history = [];
+  state.keyErrors = {};
+  el.stage.classList.remove('paused');
+  resetStatsDisplay();
+  renderChars();
+  updateModeBadge();
+  updateRemainingLabel();
+  el.pauseBtn.textContent = 'Pause';
+  clearInterval(state.timerHandle);
+}
+
+function startSession() {
+  if (state.mode === 'custom' && !document.getElementById('customText').value.trim()) {
+    document.getElementById('customText').focus();
+    return;
+  }
+  buildSession();
+  el.hiddenInput.value = '';
+  el.hiddenInput.disabled = false;
+  el.hiddenInput.focus();
+  el.dash.classList.remove('show');
+  el.controlPanel.style.display = '';
+  el.statsStrip.style.display = '';
+  document.getElementById('progressFill').parentElement.style.display = '';
+  el.stage.style.display = '';
+}
+
+function beginTimingIfNeeded() {
+  if (state.running) return;
+  state.running = true;
+  state.startTime = performance.now();
+  state.timerHandle = setInterval(tick, 100);
+}
+
+function pauseSession() {
+  if (!state.running || state.finished) return;
+  state.paused = !state.paused;
+  if (state.paused) {
+    state.pausedAt = performance.now();
+    el.stage.classList.add('paused');
+    el.pauseBtn.textContent = 'Resume';
+    clearInterval(state.timerHandle);
+  } else {
+    state.pausedTotal += performance.now() - state.pausedAt;
+    el.stage.classList.remove('paused');
+    el.pauseBtn.textContent = 'Pause';
+    state.timerHandle = setInterval(tick, 100);
+    el.hiddenInput.focus();
+  }
+}
+
+function elapsedSeconds() {
+  if (!state.startTime) return 0;
+  const now = state.paused ? state.pausedAt : performance.now();
+  return Math.max(0, (now - state.startTime - state.pausedTotal) / 1000);
+}
+
+function updateRemainingLabel() {
+  if (state.mode === 'time') {
+    const remain = Math.max(0, Math.ceil(state.timeValue - elapsedSeconds()));
+    el.statRemaining.textContent = remain + 's';
+  } else if (state.mode === 'words') {
+    const remain = Math.max(0, state.wordsValue - typedWordCount());
+    el.statRemaining.textContent = remain + ' words';
+  } else if (state.mode === 'zen') {
+    el.statRemaining.textContent = '∞';
+  } else {
+    const remain = Math.max(0, state.chars.length - state.cursor);
+    el.statRemaining.textContent = remain + ' chars';
+  }
+}
+
+function typedWordCount() {
+  const typedSlice = state.text.slice(0, state.cursor);
+  return typedSlice.trim().length ? typedSlice.trim().split(/\s+/).length : 0;
+}
+
+function computeLiveStats() {
+  const secs = elapsedSeconds();
+  const minutes = Math.max(secs / 60, 1 / 60);
+  const correct = state.correctChars;
+  const totalTyped = state.correctChars + state.incorrectChars;
+  const grossWords = totalTyped / 5;
+  const netWords = Math.max(0, (correct - state.incorrectChars)) / 5;
+  const rawWpm = secs > 0 ? Math.round(grossWords / minutes) : 0;
+  const wpm = secs > 0 ? Math.max(0, Math.round(netWords / minutes)) : 0;
+  const acc = totalTyped > 0 ? Math.max(0, Math.round((correct / totalTyped) * 100)) : 100;
+  const cpm = secs > 0 ? Math.round(totalTyped / minutes) : 0;
+  return { secs, wpm: Math.min(wpm, 400), rawWpm: Math.min(rawWpm, 400), acc, cpm };
+}
+
+function tick() {
+  if (state.paused || state.finished) return;
+  const { secs, wpm, rawWpm, acc, cpm } = computeLiveStats();
+  el.statWPM.textContent = wpm;
+  el.statRaw.textContent = rawWpm;
+  el.statAcc.textContent = acc + '%';
+  el.statTime.textContent = Math.floor(secs) + 's';
+  el.statMistakes.textContent = state.mistakes;
+  el.statStreak.textContent = state.streak;
+  el.statCPM.textContent = cpm;
+  updateRemainingLabel();
+
+  if (Math.floor(secs) > state.history.length) {
+    state.history.push({ t: Math.floor(secs), wpm, acc });
+  }
+
+  if (state.mode === 'time') {
+    const pct = Math.min(100, (secs / state.timeValue) * 100);
+    el.progressFill.style.width = pct + '%';
+    if (secs >= state.timeValue) { finishSession(); return; }
+  } else if (state.mode === 'words') {
+    const pct = Math.min(100, (typedWordCount() / state.wordsValue) * 100);
+    el.progressFill.style.width = pct + '%';
+  } else if (state.mode === 'zen') {
+    el.progressFill.style.width = '100%';
+  } else {
+    const pct = Math.min(100, (state.cursor / Math.max(1, state.chars.length)) * 100);
+    el.progressFill.style.width = pct + '%';
+  }
+  el.statCompletion.textContent = Math.round(parseFloat(el.progressFill.style.width)) + '%';
+}
+
+/* ============================================================
+   INPUT HANDLING
+============================================================ */
+el.hiddenInput.addEventListener('keydown', (e) => {
+  if (state.finished) return;
+  if (e.key === 'Escape') { pauseSession(); return; }
+  if (state.paused) return;
+
+  if (e.key === 'Backspace') {
+    e.preventDefault();
+    if (state.cursor === 0) return;
+    state.cursor--;
+    const c = state.chars[state.cursor];
+    if (c.status === 'correct') state.correctChars--;
+    if (c.status === 'incorrect') state.incorrectChars--;
+    c.status = 'pending';
+    renderChars();
+    return;
+  }
+  if (e.key.length !== 1 && e.key !== 'Enter' && e.key !== 'Tab') return;
+  if (e.key === 'Tab') return; // allow tab-based restart shortcut to bubble via document listener
+
+  e.preventDefault();
+  beginTimingIfNeeded();
+
+  const typedChar = e.key === 'Enter' ? '\n' : e.key;
+  const targetChar = state.chars[state.cursor] ? state.chars[state.cursor].ch : undefined;
+
+  if (targetChar === undefined) {
+    // extend text on the fly for time/zen/programming modes
+    if (state.mode === 'time' || state.mode === 'zen' || state.mode === 'programming') {
+      extendTargetText();
+    } else {
+      return;
+    }
+  }
+
+  const current = state.chars[state.cursor];
+  if (!current) return;
+
+  if (typedChar === current.ch) {
+    current.status = 'correct';
+    state.correctChars++;
+    state.streak++;
+    state.bestStreakThisRun = Math.max(state.bestStreakThisRun, state.streak);
+    beep(720, 0.035, 0.03);
+  } else {
+    current.status = 'incorrect';
+    state.incorrectChars++;
+    state.mistakes++;
+    state.streak = 0;
+    const key = (current.ch || '').toLowerCase();
+    if (key.trim()) state.keyErrors[key] = (state.keyErrors[key] || 0) + 1;
+    beep(160, 0.08, 0.05);
+  }
+  state.cursor++;
+
+  // pre-emptively extend if nearing end in flowing modes
+  if ((state.mode === 'time' || state.mode === 'zen' || state.mode === 'programming') &&
+      state.chars.length - state.cursor < 20) {
+    extendTargetText();
+  }
+
+  renderChars();
+
+  if (state.mode === 'words' && typedWordCount() >= state.wordsValue) {
+    finishSession(); return;
+  }
+  if ((state.mode === 'quote' || state.mode === 'custom') && state.cursor >= state.chars.length) {
+    finishSession(); return;
+  }
+});
+
+el.hiddenInput.addEventListener('input', () => { el.hiddenInput.value = ''; });
+el.textDisplay.addEventListener('click', () => el.hiddenInput.focus());
+el.stage.addEventListener('click', () => el.hiddenInput.focus());
+
+/* ============================================================
+   FINISH SESSION + DASHBOARD
+============================================================ */
+function finishSession() {
+  if (state.finished) return;
+  state.finished = true;
+  state.running = false;
+  clearInterval(state.timerHandle);
+  el.hiddenInput.blur();
+  el.hiddenInput.disabled = true;
+
+  const stats = computeLiveStats();
+  state.duration = stats.secs;
+
+  // fill missed chars for word/time modes where text remained un-typed but had a defined end
+  let missed = 0;
+  if (state.mode === 'quote' || state.mode === 'custom' || state.mode === 'words') {
+    missed = Math.max(0, state.chars.length - state.cursor);
+  }
+  state.missedChars = missed;
+
+  const totalTypedChars = state.correctChars + state.incorrectChars;
+  const consistency = computeConsistency();
+
+  const session = {
+    date: new Date().toISOString(),
+    mode: state.mode,
+    category: state.mode === 'programming' ? state.language : state.category,
+    wpm: stats.wpm,
+    rawWpm: stats.rawWpm,
+    accuracy: stats.acc,
+    consistency,
+    duration: Math.round(stats.secs),
+    mistakes: state.mistakes,
+    bestStreak: state.bestStreakThisRun,
+    correct: state.correctChars,
+    incorrect: state.incorrectChars,
+    extra: state.extraChars,
+    missed: state.missedChars,
+    completion: computeCompletionPct(),
+    keyErrors: state.keyErrors,
+    history: state.history
+  };
+
+  saveHistoryEntry(session);
+  const bests = getBests();
+  bests.wpm = Math.max(bests.wpm, session.wpm);
+  bests.acc = Math.max(bests.acc, session.accuracy);
+  bests.streak = Math.max(bests.streak, session.bestStreak);
+  bests.sessions = (bests.sessions || 0) + 1;
+  saveBests(bests);
+
+  renderDashboard(session, bests);
+  beep(880, 0.15, 0.05);
+}
+
+function computeCompletionPct() {
+  if (state.mode === 'time') return 100;
+  if (state.mode === 'zen') return 100;
+  if (state.mode === 'words') return Math.min(100, Math.round((typedWordCount() / state.wordsValue) * 100));
+  return Math.min(100, Math.round((state.cursor / Math.max(1, state.chars.length)) * 100));
+}
+
+function computeConsistency() {
+  if (state.history.length < 3) return 100;
+  const wpms = state.history.map(h => h.wpm).filter(w => w >= 0);
+  const mean = wpms.reduce((a, b) => a + b, 0) / wpms.length;
+  if (mean === 0) return 100;
+  const variance = wpms.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / wpms.length;
+  const stddev = Math.sqrt(variance);
+  const cv = stddev / mean;
+  return Math.max(0, Math.round(100 - cv * 100));
+}
+
+function estimatePercentile(wpm) {
+  // rough distribution reference for adult typists (approximate, for motivational context only)
+  const table = [ [20,10],[30,25],[40,45],[50,62],[60,76],[70,86],[80,92],[90,96],[100,98],[120,99] ];
+  for (const [w, p] of table) { if (wpm <= w) return p; }
+  return 99;
+}
+
+function renderDashboard(session, bests) {
+  document.getElementById('dashWPM').textContent = session.wpm;
+  document.getElementById('dashRaw').textContent = session.rawWpm;
+  document.getElementById('dashAcc').textContent = session.accuracy + '%';
+  document.getElementById('dashConsistency').textContent = session.consistency + '%';
+  document.getElementById('dashCompletion').textContent = session.completion + '%';
+  document.getElementById('dashDuration').textContent = session.duration + 's';
+  document.getElementById('dashPercentile').textContent = 'Top ' + (100 - estimatePercentile(session.wpm)) + '%';
+
+  document.getElementById('cbCorrect').textContent = session.correct;
+  document.getElementById('cbIncorrect').textContent = session.incorrect;
+  document.getElementById('cbExtra').textContent = session.extra;
+  document.getElementById('cbMissed').textContent = session.missed;
+
+  document.getElementById('pbWPM').textContent = bests.wpm;
+  document.getElementById('pbAcc').textContent = bests.acc + '%';
+  document.getElementById('pbStreak').textContent = bests.streak;
+  document.getElementById('pbSessions').textContent = bests.sessions;
+
+  renderGraph(session.history);
+  renderHeatmap(session.keyErrors);
+  renderBadges(session, bests);
+  renderSummary(session, bests);
+  renderHistoryTable();
+
+  el.dash.classList.add('show');
+  if (typeof el.dash.scrollIntoView === 'function') {
+    el.dash.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function renderGraph(history) {
+  const svg = document.getElementById('wpmGraph');
+  svg.innerHTML = '';
+  if (!history || history.length < 2) {
+    svg.innerHTML = '<text x="300" y="100" fill="var(--ink-2)" font-size="13" text-anchor="middle">Not enough data for this short session</text>';
+    return;
+  }
+  const w = 600, h = 200, pad = 20;
+  const maxWpm = Math.max(10, ...history.map(p => p.wpm));
+  const stepX = (w - pad * 2) / (history.length - 1);
+
+  const wpmPoints = history.map((p, i) => {
+    const x = pad + i * stepX;
+    const y = h - pad - (p.wpm / maxWpm) * (h - pad * 2);
+    return x + ',' + y;
+  }).join(' ');
+
+  const accPoints = history.map((p, i) => {
+    const x = pad + i * stepX;
+    const y = h - pad - (p.acc / 100) * (h - pad * 2);
+    return x + ',' + y;
+  }).join(' ');
+
+  const ns = 'http://www.w3.org/2000/svg';
+  function line(points, color) {
+    const pl = document.createElementNS(ns, 'polyline');
+    pl.setAttribute('points', points);
+    pl.setAttribute('fill', 'none');
+    pl.setAttribute('stroke', color);
+    pl.setAttribute('stroke-width', '2.5');
+    pl.setAttribute('stroke-linejoin', 'round');
+    pl.setAttribute('stroke-linecap', 'round');
+    return pl;
+  }
+  for (let gy = 0; gy <= 4; gy++) {
+    const y = pad + gy * (h - pad * 2) / 4;
+    const gl = document.createElementNS(ns, 'line');
+    gl.setAttribute('x1', pad); gl.setAttribute('x2', w - pad);
+    gl.setAttribute('y1', y); gl.setAttribute('y2', y);
+    gl.setAttribute('stroke', 'rgba(150,160,180,0.12)');
+    gl.setAttribute('stroke-width', '1');
+    svg.appendChild(gl);
+  }
+  svg.appendChild(line(accPoints, 'var(--accent-2)'.includes('var') ? getComputedStyle(document.documentElement).getPropertyValue('--accent-2').trim() : '#2dd4bf'));
+  svg.appendChild(line(wpmPoints, getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ff7a45'));
+}
+
+function renderHeatmap(keyErrors) {
+  const hm = document.getElementById('heatmap');
+  hm.innerHTML = '';
+  const entries = Object.entries(keyErrors || {}).sort((a, b) => b[1] - a[1]).slice(0, 16);
+  if (entries.length === 0) {
+    hm.innerHTML = '<span style="color:var(--ink-2); font-size:12.5px;">No mistyped keys recorded — clean run.</span>';
+    return;
+  }
+  const max = Math.max(...entries.map(e => e[1]));
+  entries.forEach(([key, count]) => {
+    const div = document.createElement('div');
+    div.className = 'key';
+    const intensity = count / max;
+    div.style.background = `rgba(255,84,112,${0.12 + intensity * 0.55})`;
+    div.style.borderColor = 'rgba(255,84,112,0.4)';
+    div.style.color = intensity > 0.5 ? '#fff' : 'var(--ink-1)';
+    div.textContent = key === ' ' ? '␣' : key;
+    div.title = key + ': ' + count + ' mistakes';
+    hm.appendChild(div);
+  });
+}
+
+const BADGE_DEFS = [
+  { id: 'first', ic: '🎯', label: 'First session', test: (s, b) => b.sessions === 1 },
+  { id: 'fifty', ic: '⚡', label: '50+ WPM', test: (s) => s.wpm >= 50 },
+  { id: 'eighty', ic: '🔥', label: '80+ WPM', test: (s) => s.wpm >= 80 },
+  { id: 'perfect', ic: '💎', label: '100% accuracy', test: (s) => s.accuracy === 100 },
+  { id: 'consistent', ic: '📈', label: 'High consistency', test: (s) => s.consistency >= 85 },
+  { id: 'streak25', ic: '🧵', label: '25+ streak', test: (s) => s.bestStreak >= 25 },
+  { id: 'marathon', ic: '🏁', label: '10+ sessions', test: (s, b) => b.sessions >= 10 },
+  { id: 'newbest', ic: '🏆', label: 'New personal best', test: (s, b) => s.wpm >= b.wpm && s.wpm > 0 }
+];
+
+function renderBadges(session, bests) {
+  const row = document.getElementById('badgesRow');
+  row.innerHTML = '';
+  BADGE_DEFS.forEach(def => {
+    const earned = def.test(session, bests);
+    const div = document.createElement('div');
+    div.className = 'badge' + (earned ? ' earned' : '');
+    div.innerHTML = '<span class="ic">' + def.ic + '</span>' + def.label;
+    row.appendChild(div);
+  });
+}
+
+function renderSummary(session, bests) {
+  const box = document.getElementById('summaryText');
+  const topErrors = Object.entries(session.keyErrors || {}).sort((a, b) => b[1] - a[1]).slice(0, 5).map(e => e[0]);
+  let strength, weakness;
+  if (session.accuracy >= 96) strength = 'excellent accuracy';
+  else if (session.wpm >= 55) strength = 'strong typing speed';
+  else if (session.consistency >= 80) strength = 'steady, consistent rhythm';
+  else strength = 'solid effort on a fresh attempt';
+
+  if (session.accuracy < 90) weakness = 'accuracy dipped below 90%, which usually costs more net WPM than typing slightly slower would';
+  else if (session.consistency < 60) weakness = 'speed fluctuated a lot during the session — short bursts followed by slowdowns';
+  else if (topErrors.length > 0) weakness = 'a small set of keys accounted for most mistakes';
+  else weakness = 'no major weak spot this run — worth pushing the difficulty up next time';
+
+  let p1 = `This session ran in <b>${labelForMode(session.mode)}</b> (${session.category}) for <b>${session.duration}s</b>, `+
+           `finishing at <b>${session.wpm} WPM</b> (raw ${session.rawWpm}) with <b>${session.accuracy}% accuracy</b> and ${session.consistency}% consistency. `+
+           `Compared to your personal best of <b>${bests.wpm} WPM</b>, this run is your main strength area right now: ${strength}.`;
+  let p2 = `The main area to work on: ${weakness}.` + (topErrors.length ? ` The keys that caused the most trouble were <b>${topErrors.join(', ')}</b> — slow, deliberate reps on words containing these can help.` : '');
+  let p3 = suggestionFor(session);
+
+  box.innerHTML = `<p>${p1}</p><p>${p2}</p><p>${p3}</p>`;
+}
+
+function suggestionFor(session) {
+  if (session.accuracy < 90) return 'Suggestion: switch to a shorter Time Mode (15–30s) and prioritize accuracy over raw speed until it consistently sits above 95%.';
+  if (session.consistency < 60) return 'Suggestion: try Zen Mode for a few untimed sessions to build a steadier rhythm without the pressure of a timer.';
+  if (!state.adaptive) return 'Suggestion: turn on Adaptive Difficulty so future passages automatically scale with your improving skill level.';
+  return 'Suggestion: increase the challenge — try a longer Time Mode duration or a harder Programming language to keep progressing.';
+}
+
+function labelForMode(mode) {
+  const labels = { time: 'Time Mode', words: 'Word Count Mode', quote: 'Quote Mode', programming: 'Programming Mode', custom: 'Custom Text Mode', zen: 'Zen Mode' };
+  return labels[mode] || mode;
+}
+
+function renderHistoryTable() {
+  const body = document.getElementById('historyBody');
+  body.innerHTML = '';
+  const h = getHistory().slice().reverse().slice(0, 25);
+  h.forEach((s, i) => {
+    const tr = document.createElement('tr');
+    const d = new Date(s.date);
+    tr.innerHTML = `<td>${h.length - i}</td><td><span class="pill">${labelForMode(s.mode)}</span></td>`+
+      `<td>${s.category}</td><td>${s.wpm}</td><td>${s.accuracy}%</td><td>${s.duration}s</td>`+
+      `<td>${d.toLocaleDateString()} ${d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</td>`;
+    body.appendChild(tr);
+  });
+  if (h.length === 0) {
+    body.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--ink-2); padding:16px;">No sessions yet — complete one to see it here.</td></tr>';
+  }
+}
+
+/* ============================================================
+   UI CONTROLS
+============================================================ */
+const SUB_OPTIONS = {
+  time: [15, 30, 60, 120].map(v => ({ label: v + 's', value: v })),
+  words: [25, 50, 100, 250].map(v => ({ label: v, value: v })),
+  quote: [],
+  programming: [],
+  custom: [],
+  zen: []
+};
+
+function renderSubSeg() {
+  const opts = SUB_OPTIONS[state.mode] || [];
+  el.subSeg.innerHTML = '';
+  el.subSeg.style.display = opts.length ? 'inline-flex' : 'none';
+  opts.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.textContent = opt.label;
+    const active = (state.mode === 'time' && state.timeValue === opt.value) ||
+                   (state.mode === 'words' && state.wordsValue === opt.value);
+    if (active) btn.classList.add('active');
+    btn.addEventListener('click', () => {
+      if (state.mode === 'time') state.timeValue = opt.value;
+      if (state.mode === 'words') state.wordsValue = opt.value;
+      renderSubSeg();
+      buildSession();
+    });
+    el.subSeg.appendChild(btn);
+  });
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  [...el.modeSeg.children].forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  el.categoryDD.style.display = (mode === 'programming' || mode === 'quote' || mode === 'custom') ? 'none' : '';
+  el.langDD.style.display = (mode === 'programming') ? '' : 'none';
+  el.customRow.style.display = (mode === 'custom') ? 'flex' : 'none';
+  renderSubSeg();
+  buildSession();
+}
+
+el.modeSeg.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-mode]');
+  if (!btn) return;
+  setMode(btn.dataset.mode);
+});
+
+el.categoryDD.addEventListener('change', () => { state.category = el.categoryDD.value; buildSession(); });
+el.langDD.addEventListener('change', () => { state.language = el.langDD.value; buildSession(); });
+
+el.adaptiveToggle.addEventListener('click', () => {
+  state.adaptive = !state.adaptive;
+  el.adaptiveToggle.classList.toggle('active', state.adaptive);
+  buildSession();
+});
+el.focusToggle.addEventListener('click', () => {
+  state.focus = !state.focus;
+  el.focusToggle.classList.toggle('active', state.focus);
+  el.stage.classList.toggle('focus-mode', state.focus);
+  updateModeBadge();
+  renderChars();
+});
+
+el.customText.addEventListener('input', () => {
+  if (state.mode === 'custom' && !state.running) buildSession();
+});
+
+el.startBtn.addEventListener('click', startSession);
+el.pauseBtn.addEventListener('click', pauseSession);
+el.restartBtn.addEventListener('click', () => { buildSession(); el.hiddenInput.disabled = false; el.hiddenInput.focus(); });
+
+document.getElementById('tryAgainBtn').addEventListener('click', () => { startSession(); });
+document.getElementById('newSessionBtn').addEventListener('click', () => {
+  el.dash.classList.remove('show');
+  buildSession();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+  if (confirm('Clear all locally stored session history and personal bests? This cannot be undone.')) {
+    clearHistory();
+    renderHistoryTable();
+    alert('History cleared.');
+  }
+});
+
+/* theme / sound / font */
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', settings.theme);
+  document.getElementById('themeBtn').textContent = settings.theme === 'dark' ? '🌙' : '☀️';
+  document.getElementById('themeBtn').classList.toggle('active', settings.theme === 'light');
+}
+document.getElementById('themeBtn').addEventListener('click', () => {
+  settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(); saveSettings();
+});
+
+function applySound() {
+  document.getElementById('soundBtn').textContent = settings.sound ? '🔊' : '🔇';
+  document.getElementById('soundBtn').classList.toggle('active', settings.sound);
+}
+document.getElementById('soundBtn').addEventListener('click', () => {
+  settings.sound = !settings.sound;
+  applySound(); saveSettings();
+});
+
+function applyFontSize() {
+  el.textDisplay.style.fontSize = settings.fontSize + 'px';
+}
+document.getElementById('fontUpBtn').addEventListener('click', () => {
+  settings.fontSize = Math.min(36, settings.fontSize + 2);
+  applyFontSize(); saveSettings();
+});
+document.getElementById('fontDownBtn').addEventListener('click', () => {
+  settings.fontSize = Math.max(14, settings.fontSize - 2);
+  applyFontSize(); saveSettings();
+});
+
+document.getElementById('helpBtn').addEventListener('click', () => {
+  alert('Keyboard shortcuts:\n\nEsc — pause / resume\nTab then Enter — restart session\nClick the text area — refocus typing input\n\nSwitch modes and categories any time before starting a session.');
+});
+
+/* Tab+Enter restart shortcut */
+let tabHeld = false;
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') { tabHeld = true; e.preventDefault(); }
+  if (e.key === 'Enter' && tabHeld) { buildSession(); el.hiddenInput.focus(); }
+});
+document.addEventListener('keyup', (e) => { if (e.key === 'Tab') tabHeld = false; });
+
+/* ============================================================
+   INIT
+============================================================ */
+function init() {
+  applyTheme();
+  applySound();
+  applyFontSize();
+  setMode('time');
+  renderHistoryTable();
+  const bests = getBests();
+  document.getElementById('pbWPM').textContent = bests.wpm;
+  document.getElementById('pbAcc').textContent = bests.acc + '%';
+  document.getElementById('pbStreak').textContent = bests.streak;
+  document.getElementById('pbSessions').textContent = bests.sessions;
+}
+init();
+</script>
+</body>
+</html>
